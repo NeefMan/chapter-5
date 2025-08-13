@@ -1,6 +1,7 @@
 #include <stdio.h>
 #include <string.h>
 #include <stdlib.h>
+#include <ctype.h>
 
 #define MAXLINES 5000
 #define MAXLEN 1000
@@ -16,6 +17,7 @@ int get_line(char *line, int maxlen);
 int readlines(char *v[], int maxlines);
 void writelines(char *v[], int nlines);
 int numcmp(char *, char *);
+void stringToLower(char *str);
 
 int main(int argc, char *argv[])
 {
@@ -41,8 +43,7 @@ int main(int argc, char *argv[])
     }
 
     if ((nlines = readlines(lineptr, MAXLINES)) >= 0){
-        q_sort((void **) lineptr, 0, nlines-1, 
-            (numeric ? (int (*)(void*,void*))numcmp : (int (*)(void*,void*))strcmp));
+        q_sort((void **) lineptr, 0, nlines-1, (int (*)(void*,void*))cmp);
         writelines(lineptr, nlines);
         return 0;
     }else{
@@ -53,7 +54,28 @@ int main(int argc, char *argv[])
 
 int cmp(char *s1, char *s2)
 {
+    int result;
+    if (numeric){
+        result = numcmp(s1, s2);
+    }else{
+        if (fold){
+            stringToLower(s1);
+            stringToLower(s2);
+        }
+        result = strcmp(s1, s2);
+    }
+    return (reverse ? -result : result);
+}
 
+void stringToLower(char *str)
+{
+    if (str == NULL) {
+        return;
+    }
+
+    for (int i = 0; str[i] != '\0'; i++) {
+        str[i] = tolower((unsigned char)str[i]);
+    }
 }
 
 int numcmp(char *s1, char *s2)
