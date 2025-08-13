@@ -1,0 +1,1 @@
+int strcmpptr(char *s, char *t);
