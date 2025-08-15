@@ -14,16 +14,15 @@ char *lineptr[MAXLINES];
 int option = 0;
 
 int readlines(char *v[], int nlines, int maxlen);
-void writelines(char *v[], int nlines);
+void writelines(const char *v[], int nlines);
 int get_line(char *line, int maxlen);
 
 void q_sort(void *v[], int left, int right, int (*comp)(void *, void *));
 void swap(void *v[], int i, int j);
 int numcmp(const char *, const char *);
-int str_i_cmp(const char *, const char *, int directory);
-void reverse(void *v[], int left, int right);
-void directoryskip(char *s1, char *s2);
-int cmpwrapper(char *s1, char *s2);
+int str_cmp(const char *, const char *, int directory, int ignore);
+const char *directoryskip(const char *s);
+int cmpwrapper(const char *s1, const char *s2);
 
 /*sort input lines*/
 int main(int argc, char *argv[])
@@ -59,18 +58,10 @@ int main(int argc, char *argv[])
             }
         }
     }
-    comp = (int(*)(void *, void *))strcmp;
-    if (option & NUMERIC){
-        comp = (int(*)(void *, void *))numcmp;
-    }else if (option & IGNORE){
-        comp = (int(*)(void *, void *))str_i_cmp; 
-    }
+    comp = (int(*)(void *, void *))cmpwrapper;
     if ((nlines = readlines(lineptr, MAXLINES, MAXLEN)) >= 0){
         q_sort((void **)lineptr, 0, nlines-1, comp);
-        if (option & REVERSE){
-            reverse((void **)lineptr, 0, nlines-1);
-        }
-        writelines(lineptr, nlines);
+        writelines((const char **)lineptr, nlines);
         return 0;
     }else{
         printf("input too big to sort\n");
@@ -78,9 +69,42 @@ int main(int argc, char *argv[])
     }
 }
 
-int cmpwrapper(char *s1, char *s2)
+int cmpwrapper(const char *s1, const char *s2)
 {
+    int reverse, ignore, directory, result;
+    reverse = option & REVERSE ? -1 : 1;
+    ignore = option & IGNORE ? 1 : 0;
+    directory = option & DIRECTORY ? 1 : 0;
     
+    if (option & NUMERIC){
+        result = numcmp(s1, s2);
+    }else{
+        result = str_cmp(s1, s2, directory, ignore);
+    }
+    return reverse * result;
+}
+
+int str_cmp(const char *s1, const char *s2, int directory, int ignore)
+{
+    unsigned char c1, c2;
+    if (directory){
+        s1 = directoryskip(s1);
+        s2 = directoryskip(s2);
+    }
+    while (ignore 
+        ? (c1 = tolower((unsigned char)*s1)) == (c2 = tolower((unsigned char)*s2)) 
+        : (c1 = *s1) == (c2 = *s2)){
+        if (!c1){
+            return 0;
+        }
+        s1++;
+        s2++;
+        if (directory){
+            s1 = directoryskip(s1);
+            s2 = directoryskip(s2);
+        }
+    }
+    return c1 - c2;
 }
 
 void q_sort(void *v[], int left, int right, int (*comp)(void *, void *))
@@ -137,7 +161,7 @@ int get_line(char *line, int maxlen)
     return n;
 }
 
-void writelines(char *v[], int nlines)
+void writelines(const char *v[], int nlines)
 {
     int i;
     printf("\n");
@@ -161,39 +185,10 @@ int numcmp(const char *s1, const char *s2)
     }
 }
 
-void reverse(void *v[], int left, int right)
+const char *directoryskip(const char *s)
 {
-    if (left < right){
-        swap(v, left, right);
-        reverse(v, left+1, right-1);
+    while (*s && *s != ' ' && !isalnum((unsigned char)*s)){
+        s++;
     }
-}   
-
-void directoryskip(char *s1, char *s2)
-{
-    while (*s1 != ' ' || !isalnum(*s1)){
-        ;
-    }
-    while (*s2 != ' ' || !isalnum(*s2)){
-        ;
-    }
-}
-
-int str_i_cmp(const char *s1, const char *s2, int directory)
-{
-    unsigned char c1, c2;
-    if (directory){
-        directoryskip(s1, s2);
-    }
-    while ((c1 = tolower((unsigned char)*s1)) == (c2 = tolower((unsigned char)*s2))){
-        if (!*s1){
-            return 0;
-        }
-        s1++;
-        s2++;
-        if (directory){
-            directoryskip(s1, s2);
-        }
-    }
-    return c1 - c2;
+    return s;
 }
