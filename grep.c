@@ -17,17 +17,17 @@ int readlines(char *v[], int nlines, int maxlen);
 void writelines(const char *v[], int nlines);
 int get_line(char *line, int maxlen);
 
-void q_sort(void *v[], int left, int right, int (*comp)(void *, void *));
+void q_sort(void *v[], int left, int right);
 void swap(void *v[], int i, int j);
 int numcmp(const char *, const char *);
 int str_cmp(const char *, const char *, int directory, int ignore);
-const char *directoryskip(const char *s);
+void *directoryskip(char **s);
 int cmpwrapper(const char *s1, const char *s2);
 
 /*sort input lines*/
 int main(int argc, char *argv[])
 {
-    int nlines, c, (*comp)(void *, void *);
+    int nlines, c;
     
     while (--argc > 0 && **++argv == '-'){
         while (c = *++*argv){
@@ -58,9 +58,8 @@ int main(int argc, char *argv[])
             }
         }
     }
-    comp = (int(*)(void *, void *))cmpwrapper;
     if ((nlines = readlines(lineptr, MAXLINES, MAXLEN)) >= 0){
-        q_sort((void **)lineptr, 0, nlines-1, comp);
+        q_sort((void **)lineptr, 0, nlines-1);
         writelines((const char **)lineptr, nlines);
         return 0;
     }else{
@@ -87,27 +86,28 @@ int cmpwrapper(const char *s1, const char *s2)
 int str_cmp(const char *s1, const char *s2, int directory, int ignore)
 {
     unsigned char c1, c2;
+    char *s1p = (char*)s1, *s2p = (char*)s2;
     if (directory){
-        s1 = directoryskip(s1);
-        s2 = directoryskip(s2);
+        directoryskip(&s1p);
+        directoryskip(&s2p);
     }
     while (ignore 
-        ? (c1 = tolower((unsigned char)*s1)) == (c2 = tolower((unsigned char)*s2)) 
-        : (c1 = *s1) == (c2 = *s2)){
+        ? (c1 = tolower((unsigned char)*s1p)) == (c2 = tolower((unsigned char)*s2p)) 
+        : (c1 = *s1p) == (c2 = *s2p)){
         if (!c1){
             return 0;
         }
-        s1++;
-        s2++;
+        s1p++;
+        s2p++;
         if (directory){
-            s1 = directoryskip(s1);
-            s2 = directoryskip(s2);
+            directoryskip(&s1p);
+            directoryskip(&s2p);
         }
     }
     return c1 - c2;
 }
 
-void q_sort(void *v[], int left, int right, int (*comp)(void *, void *))
+void q_sort(void *v[], int left, int right)
 {
     int i, last;
 
@@ -117,13 +117,13 @@ void q_sort(void *v[], int left, int right, int (*comp)(void *, void *))
     swap(v, left, (left+right)/2);
     last = left;
     for (i = left+1; i <= right; i++){
-        if ((*comp)(v[i], v[left]) < 0){
+        if (cmpwrapper(v[i], v[left]) < 0){
             swap(v, ++last, i);
         }
     }
     swap(v, left, last);
-    q_sort(v, left, last-1, comp);
-    q_sort(v, last+1, right, comp);
+    q_sort(v, left, last-1);
+    q_sort(v, last+1, right);
 }
 
 void swap(void *v[], int i, int j)
@@ -185,10 +185,9 @@ int numcmp(const char *s1, const char *s2)
     }
 }
 
-const char *directoryskip(const char *s)
+void *directoryskip(char **s)
 {
-    while (*s && *s != ' ' && !isalnum((unsigned char)*s)){
-        s++;
+    while (**s && **s != ' ' && !isalnum((unsigned char)**s)){
+        (*s)++;
     }
-    return s;
 }
